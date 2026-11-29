@@ -4,6 +4,8 @@ services:
     name: japan-life-fit
     runtime: python
     plan: free
+    # 이미 만든 서비스의 리전. 서비스를 만든 뒤에는 바꿀 수 없다.
+    region: oregon
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
     envVars:
