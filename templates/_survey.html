@@ -1,0 +1,95 @@
+{% if error %}<div class="error" role="alert">{{ error }} 빨간 테두리로 표시된 문항을 확인해 주세요.</div>{% endif %}
+
+<form method="post" action="/" data-survey>
+  <section class="card">
+    <div class="step">1단계 · 선택</div>
+    <h2>일본 생활을 떠올리면 어떤 마음이 드나요?</h2>
+    <p class="help">해당하는 것을 모두 눌러 주세요. 건너뛰어도 됩니다.</p>
+    <div class="chips">
+      {% for mood in moods %}
+        <label class="pick">
+          <input type="checkbox" name="mood" value="{{ mood.key }}" {{ 'checked' if mood.key in selected_moods }}>
+          <span>{{ mood.emoji }} {{ mood.label }}</span>
+        </label>
+      {% endfor %}
+    </div>
+    <label for="feeling" class="help">더 하고 싶은 말이 있다면 편하게 적어 주세요.</label>
+    <textarea id="feeling" name="feeling" maxlength="{{ max_text_length }}"
+              placeholder="예: 일본어는 자신 있는데, 친구를 사귈 수 있을지 걱정돼요.">{{ feeling }}</textarea>
+    <div class="counter"><span data-count>{{ feeling | length }}</span> / {{ max_text_length }}</div>
+  </section>
+
+  <div class="progress">
+    <div class="progress-text">
+      <span class="step">2단계 · 문항</span>
+      <span><span data-done>{{ answers | length }}</span> / {{ (questions | length) + (quiz | length) }} 완료</span>
+    </div>
+    <div class="bar"><span data-bar style="width: {{ (answers | length) / ((questions | length) + (quiz | length)) * 100 }}%"></span></div>
+  </div>
+
+  {% for q in questions %}
+    <fieldset class="card q {{ 'missing' if error and q.id not in answers }}">
+      <legend><span class="q-num">{{ loop.index }}.</span> {{ q.text }}</legend>
+      <div class="scale">
+        {% for value, label in scale %}
+          <label class="pick">
+            <input type="radio" name="{{ q.id }}" value="{{ value }}" required
+                   {{ 'checked' if answers.get(q.id) == value }}>
+            <span>{{ label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+  {% endfor %}
+
+  <section class="card quiz-intro">
+    <div class="step">3단계 · 일본 생활 상식</div>
+    <h2>일본에서 이럴 땐 어떻게 할까요?</h2>
+    <p class="help">정답은 결과 화면에서 해설과 함께 알려드립니다. 모르면 가장 그럴듯한 것을 골라 주세요.</p>
+  </section>
+
+  {% for q in quiz %}
+    <fieldset class="card q {{ 'missing' if error and q.id not in answers }}">
+      <legend><span class="q-num">{{ questions | length + loop.index }}.</span> {{ q.text }}</legend>
+      <div class="choices">
+        {% for value, label in q.options %}
+          <label class="pick">
+            <input type="radio" name="{{ q.id }}" value="{{ value }}" required
+                   {{ 'checked' if answers.get(q.id) == value }}>
+            <span>{{ label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+  {% endfor %}
+
+  <section class="card">
+    <div class="step">4단계 · 선택</div>
+    <h2>응답 저장</h2>
+    <label class="check">
+      <input type="checkbox" name="consent" value="yes" {{ 'checked' if consent }}>
+      내 응답을 익명으로 저장해 분석 모델 개선에 쓰는 데 동의합니다.
+    </label>
+    <p class="note">이름, 이메일, IP는 저장하지 않습니다. 동의하면 위에서 고른 감정과 적은 글도 함께 저장되니, 글에 개인 정보는 적지 말아 주세요. 동의하지 않아도 결과는 똑같이 볼 수 있습니다.</p>
+    <div class="extra">
+      <label>일본 거주 경험
+        <select name="lived">
+          <option value="">선택 안 함</option>
+          {% for key, label in lived_choices %}
+            <option value="{{ key }}" {{ 'selected' if lived == key }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>거주했다면, 일본 생활 만족도
+        <select name="satisfaction">
+          <option value="">선택 안 함</option>
+          {% for value in range(1, 6) %}
+            <option value="{{ value }}" {{ 'selected' if satisfaction == value }}>{{ value }}점</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <button type="submit">결과 보기</button>
+</form>

@@ -1,0 +1,333 @@
+/* ── 색과 간격 ─────────────────────────────────────────────
+   주색은 남색(藍), 포인트는 주홍(朱). 점수가 낮은 항목은 "위험"이 아니라
+   "미리 알아둘 부분"이므로 빨강 대신 호박색으로 표시한다. 빨강(--danger)은
+   입력 오류에만 쓴다. */
+:root {
+  --bg: #f7f5f0;
+  --card: #ffffff;
+  --text: #1c1f26;
+  --muted: #5f6672;
+  --border: #e5e1d8;
+  --border-strong: #d3cec3;
+  --accent: #264b7d;
+  --accent-hover: #1d3c66;
+  --accent-soft: #eaf0f8;
+  --on-accent: #ffffff;
+  --point: #d4552e;
+  --comfort: #2f8a5b;
+  --hard: #c98a1a;
+  --mid: #8d94a0;
+  --danger: #c8372d;
+  --track: #ece8df;
+  --shadow: 0 1px 2px rgba(28, 31, 38, 0.04), 0 2px 8px rgba(28, 31, 38, 0.04);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121418;
+    --card: #1b1e24;
+    --text: #ebe8e2;
+    --muted: #9ca2ac;
+    --border: #2b2f37;
+    --border-strong: #3a3f49;
+    --accent: #8fb0e3;
+    --accent-hover: #a9c3ec;
+    --accent-soft: #1f2a3c;
+    --on-accent: #10151f;
+    --point: #ec7a55;
+    --comfort: #52b788;
+    --hard: #e3a640;
+    --mid: #7d8490;
+    --danger: #ef6b60;
+    --track: #2b2f37;
+    --shadow: none;
+  }
+}
+
+/* ── 기본 ─────────────────────────────────────────────── */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 40px 16px 72px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+main { max-width: 680px; margin: 0 auto; }
+
+h1, h2, h3 { letter-spacing: -0.025em; line-height: 1.3; }
+h1 { margin: 0 0 10px; font-size: clamp(1.75rem, 5vw, 2.15rem); font-weight: 800; }
+h2 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 700; }
+h3 { margin: 20px 0 6px; font-size: 0.98rem; font-weight: 700; }
+
+.page-head { margin-bottom: 28px; }
+/* 제목 위의 짧은 주홍색 선: 도장 같은 작은 포인트 */
+.page-head::before {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 4px;
+  margin-bottom: 16px;
+  border-radius: 2px;
+  background: var(--point);
+}
+p.sub { margin: 0; color: var(--muted); font-size: 1.02rem; }
+
+.card {
+  margin-bottom: 16px;
+  padding: 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+@media (max-width: 480px) {
+  body { padding-top: 28px; }
+  .card { padding: 20px 18px; }
+}
+.step {
+  margin-bottom: 4px;
+  color: var(--point);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.help { margin: 0 0 14px; color: var(--muted); font-size: 0.93rem; }
+
+/* ── 선택 버튼 ────────────────────────────────────────── */
+/* 보이지 않지만 키보드와 브라우저 검증이 닿는 입력 */
+.pick input { position: absolute; opacity: 0; pointer-events: none; }
+.pick { position: relative; cursor: pointer; }
+.pick span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  text-align: center;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.pick:hover span { border-color: var(--accent); background: var(--accent-soft); }
+.pick input:checked + span {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(38, 75, 125, 0.25);
+}
+.pick input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.chips .pick span { min-height: 40px; border-radius: 999px; padding: 6px 16px; }
+
+textarea, select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  resize: vertical;
+}
+textarea::placeholder { color: var(--muted); opacity: 0.8; }
+textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.counter { margin-top: 6px; color: var(--muted); font-size: 0.8rem; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── 진행 표시 ────────────────────────────────────────── */
+.progress {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -16px 16px;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.progress-text { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.progress-text .step { margin: 0; }
+.bar { height: 6px; margin-top: 8px; background: var(--track); border-radius: 999px; overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.3s ease; }
+
+/* ── 문항 ─────────────────────────────────────────────── */
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+fieldset.q { scroll-margin-top: 90px; transition: border-color 0.15s; }
+fieldset.q.missing { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+/* float로 띄워야 legend가 카드 테두리 위가 아니라 카드 안쪽에 놓인다 */
+legend { float: left; width: 100%; padding: 0; margin-bottom: 14px; font-size: 1.02rem; font-weight: 600; }
+.q-num { margin-right: 2px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.scale { clear: both; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.scale .pick span { padding: 6px 2px; font-size: 0.84rem; line-height: 1.25; }
+.choices { clear: both; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.choices .pick span { justify-content: flex-start; padding: 10px 14px; text-align: left; }
+
+.error {
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--danger) 8%, var(--card));
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* ── 동의와 추가 정보 ─────────────────────────────────── */
+label.check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+label.check input { width: 18px; height: 18px; margin-top: 3px; flex-shrink: 0; accent-color: var(--accent); }
+.note { margin: 10px 0 16px; color: var(--muted); font-size: 0.85rem; }
+.extra { display: flex; flex-wrap: wrap; gap: 14px 20px; }
+.extra label { display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; font-weight: 500; }
+select { padding: 9px 12px; border-radius: 8px; }
+
+/* ── 버튼 ─────────────────────────────────────────────── */
+button, a.button {
+  display: block;
+  width: 100%;
+  padding: 16px 20px;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(38, 75, 125, 0.22);
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.15s, transform 0.1s;
+}
+button:hover, a.button:hover { background: var(--accent-hover); }
+button:active, a.button:active { transform: translateY(1px); }
+button:focus-visible, a.button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ── 결과: 종합 점수 ──────────────────────────────────── */
+.total { position: relative; overflow: hidden; --level: var(--mid); }
+.total.comfort { --level: var(--comfort); }
+.total.hard { --level: var(--hard); }
+.total::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: var(--level);
+}
+.total > div:first-child { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.total .number {
+  margin: 2px 0 12px;
+  font-size: 3.2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.total .number small { margin-left: 4px; font-size: 1.05rem; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+.total > div + div { margin-top: 4px; font-size: 0.95rem; }
+
+/* ── 결과: 마음 ───────────────────────────────────────── */
+.mood { padding: 14px 0; border-top: 1px solid var(--border); }
+.mood:first-of-type { border-top: 0; padding-top: 4px; }
+.mood strong { display: block; }
+.mood p, .axis p { margin: 4px 0 0; color: var(--muted); font-size: 0.93rem; }
+.tag { margin-left: 6px; color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+blockquote {
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--point);
+  border-radius: 0 8px 8px 0;
+  background: var(--bg);
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.advice {
+  margin-top: 10px !important;
+  padding: 10px 14px;
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+  color: var(--text) !important;
+}
+.advice span { display: block; font-weight: 700; font-size: 0.84rem; color: var(--accent); }
+
+/* ── 결과: 항목별 막대 ────────────────────────────────── */
+.axis { margin-top: 20px; }
+.axis + .axis { padding-top: 20px; border-top: 1px solid var(--border); }
+.axis-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
+.axis-head span:last-child { font-variant-numeric: tabular-nums; }
+.comfort .axis-head span:last-child { color: var(--comfort); }
+.hard .axis-head span:last-child { color: var(--hard); }
+.axis .bar { position: relative; height: 8px; margin: 8px 0; overflow: visible; }
+.comfort .bar span { background: var(--comfort); }
+.mid .bar span { background: var(--mid); }
+.hard .bar span { background: var(--hard); }
+.marker {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  background: var(--text);
+  border-radius: 1px;
+}
+.norm { font-size: 0.82rem !important; }
+.fact {
+  margin-top: 8px !important;
+  padding: 9px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 8px 8px 0;
+  color: var(--text) !important;
+  font-size: 0.86rem !important;
+}
+
+/* ── 결과: 상식 문제 해설 ─────────────────────────────── */
+.review { margin-top: 20px; }
+.review summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.review summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.review-item { padding: 14px 0; border-top: 1px solid var(--border); }
+.review-item:first-of-type { border-top: 0; }
+.review-item p { margin: 4px 0 0; color: var(--muted); font-size: 0.93rem; }
+
+/* ── 결과: 실제 통계 ──────────────────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.stats div { padding: 14px 16px; background: var(--bg); border-radius: 12px; }
+.stats strong { display: block; color: var(--accent); font-size: 1.7rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.stats span { color: var(--muted); font-size: 0.82rem; }
+.reasons { margin: 0; padding: 0; list-style: none; }
+.reasons li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.92rem;
+}
+.reasons li:first-child { border-top: 0; }
+.reasons b { font-variant-numeric: tabular-nums; }
+.reasons small { grid-column: 2; color: var(--muted); font-size: 0.75rem; text-align: right; }
+
+.hint { margin: 18px 0 0; color: var(--muted); font-size: 0.84rem; line-height: 1.65; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; scroll-behavior: auto !important; }
+}
