@@ -9,7 +9,9 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
     envVars:
-      # 응답을 저장할 PostgreSQL 주소. 값은 Render 화면에서 직접 넣는다(저장소에 올리지 않음).
+      # 응답을 저장할 PostgreSQL 주소. Neon(프로젝트 japan-life-fit, 리전 aws-us-west-2)을 쓴다.
+      # 값은 Neon 콘솔의 Connection string(pooled)을 Render 화면에서 직접 넣는다(비밀번호가 있어 저장소에 올리지 않음).
+      # 비워 두면 서버 디스크의 SQLite 파일에 저장하는데, 무료 플랜은 디스크가 임시라 재배포 때 사라진다.
       - key: DATABASE_URL
         sync: false
       # 무료 플랜은 메모리가 512MB라 KOTE 모델을 쓰지 않고 단어 찾기 방식으로 감정을 읽는다.
