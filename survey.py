@@ -6,6 +6,8 @@
 성격 항목 4개(먼저 다가가기, 친화성, 성실성, 정서 안정성)는 공개 성격검사 IPIP Big Five
 50문항(Goldberg, 1992)에서 2개씩을 한국어로 옮긴 것이다. 그래서 IPIP-FFM 공개 데이터의
 한국·일본 응답자 분포(data/norms.json)와 비교할 수 있다. 문항 번호는 IPIP_ITEMS에 있다.
+data/personality_model.json(scripts/train_personality.py로 학습)이 있으면, 이 4개 항목의 점수는
+2문항 평균 대신 8문항 응답으로 원래 검사의 10문항 점수를 추정한 값을 쓰고, 비교 분포도 그 파일의 것을 쓴다.
 
 '일본 생활 상식' 항목은 CulturalBench(CC BY 4.0)의 일본 문제 8개로 만든 퀴즈다(data/culture_quiz.json).
 
@@ -254,6 +256,10 @@ WEIGHTS = {
 DEFAULT_WEIGHT = 1.0
 
 MODEL_PATH = os.environ.get("MODEL_PATH", os.path.join(ROOT, "model.json"))
+# scripts/train_personality.py가 IPIP-FFM으로 학습한 성격 점수 보정 모델
+PERSONALITY_MODEL_PATH = os.environ.get(
+    "PERSONALITY_MODEL_PATH", os.path.join(ROOT, "data", "personality_model.json")
+)
 NORMS_PATH = os.path.join(ROOT, "data", "norms.json")
 QUIZ_PATH = os.path.join(ROOT, "data", "culture_quiz.json")
 MOJ_PATH = os.path.join(ROOT, "data", "moj_survey.json")
@@ -337,10 +343,14 @@ def quiz_review(answers):
 
 
 def norm_comparison(key, score):
-    """IPIP-FFM 한국·일본 응답자 분포와 비교한 결과. 기준값이 없는 항목이면 None."""
-    if not NORMS or key not in IPIP_ITEMS:
+    """IPIP-FFM 한국·일본 응답자 분포와 비교한 결과. 기준값이 없는 항목이면 None.
+
+    보정 모델을 쓰면, 한국·일본 응답자에게도 같은 모델을 적용한 점수 분포와 비교한다.
+    """
+    norms = PERSONALITY_MODEL or NORMS
+    if not norms or key not in IPIP_ITEMS:
         return None
-    countries = NORMS.get("countries", {})
+    countries = norms.get("countries", {})
     korea = countries.get("KR", {}).get("axes", {}).get(key)
     japan = countries.get("JP", {}).get("axes", {}).get(key)
     if not korea:
@@ -375,10 +385,48 @@ def axis_scores(answers):
             values.append(6 - value if reverse else value)
         mean = sum(values) / len(values)
         scores[axis["key"]] = round((mean - 1) / 4 * 100)
+    if PERSONALITY_MODEL:
+        scores.update(personality_scores(answers, PERSONALITY_MODEL))
     if QUIZ:
         correct = sum(1 for q in QUIZ if answers[q["id"]] == q["answer"])
         scores[KNOWLEDGE_AXIS["key"]] = round(correct / len(QUIZ) * 100)
     return scores
+
+
+REVERSED = {
+    f"{axis['key']}_{index}": reverse
+    for axis in AXES
+    for index, (_, reverse) in enumerate(axis["items"])
+}
+
+
+def personality_scores(answers, model):
+    """성격 8문항 응답으로 요인별 10문항 점수(0~100)를 추정한다. 모델의 계수로 직접 계산한다."""
+    x = [6 - answers[qid] if REVERSED[qid] else answers[qid] for qid in model["inputs"]]
+    return {
+        axis: round(min(100, max(0, intercept + sum(c * v for c, v in zip(coef, x)))))
+        for axis, intercept, coef in zip(model["outputs"], model["intercept"], model["coef"])
+    }
+
+
+def load_personality_model(path=None):
+    """성격 보정 모델을 읽는다. 없거나 현재 문항 구성과 맞지 않으면 None."""
+    try:
+        with open(path or PERSONALITY_MODEL_PATH, encoding="utf-8") as file:
+            model = json.load(file)
+        expected = {f"{key}_{index}" for key in IPIP_ITEMS for index in range(2)}
+        if set(model["inputs"]) != expected or not set(model["outputs"]) <= set(IPIP_ITEMS):
+            return None
+        if len(model["intercept"]) != len(model["outputs"]) or len(model["coef"]) != len(model["outputs"]):
+            return None
+        if any(len(row) != len(model["inputs"]) for row in model["coef"]):
+            return None
+        return model
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+PERSONALITY_MODEL = load_personality_model()
 
 
 def load_model(path=None):
@@ -439,6 +487,7 @@ def score(answers):
         "total": total,
         "method": "model" if MODEL else "weights",
         "model_samples": MODEL.get("n") if MODEL else None,
+        "personality_model": PERSONALITY_MODEL,
         "level": level_of(total),
         "culture": [a for a in axes if a["group"] == "culture"],
         "personality": [a for a in axes if a["group"] == "personality"],
