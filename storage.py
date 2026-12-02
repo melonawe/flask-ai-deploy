@@ -2,6 +2,8 @@
 
 - 환경 변수 DATABASE_URL이 있으면 그 데이터베이스(PostgreSQL)를 쓴다. 배포용.
   예: postgresql://user:password@host/dbname?sslmode=require
+  배포본은 Neon 서버리스 PostgreSQL(프로젝트 japan-life-fit, 리전 aws-us-west-2)에 연결되어 있다.
+  테이블은 첫 저장 때 자동으로 만들어지므로 Neon에서 따로 만들 필요가 없다.
 - 없으면 프로젝트 폴더의 SQLite 파일(responses.db, 또는 DATABASE_PATH)을 쓴다. 개발용.
 
 이름, 이메일, IP 같은 식별 정보는 저장하지 않는다.
