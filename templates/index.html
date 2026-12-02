@@ -14,7 +14,9 @@
 {% endblock %}
 
 {% block scripts %}
-  {% if not result %}
+  {% if result %}
+    <script src="{{ url_for('static', filename='result.js') }}"></script>
+  {% else %}
     <script src="{{ url_for('static', filename='survey.js') }}"></script>
   {% endif %}
 {% endblock %}

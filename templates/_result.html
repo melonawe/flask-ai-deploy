@@ -1,14 +1,81 @@
-<section class="card total {{ result.level }}">
-  <div>종합 적합도</div>
-  <div class="number">{{ result.total }}<small> / 100</small></div>
+{% set all_axes = result.culture + result.personality + result.knowledge %}
+{% set verdict = {
+  "comfort": "일본 생활과 잘 맞는 편이에요",
+  "mid": "잘 맞는 부분과 준비할 부분이 섞여 있어요",
+  "hard": "미리 알아두면 좋은 부분이 많아요",
+}[result.level] %}
+
+{# ── 1. 종합 점수 ───────────────────────────────────── #}
+<section class="card hero {{ result.level }}">
+  <div class="hero-main">
+    <svg class="gauge" viewBox="0 0 120 120" role="img" aria-label="종합 적합도 {{ result.total }}점 (100점 만점)">
+      {# 반지름 52인 원의 둘레는 약 326.7 #}
+      <circle class="gauge-track" cx="60" cy="60" r="52"></circle>
+      <circle class="gauge-value" cx="60" cy="60" r="52"
+              stroke-dasharray="{{ (result.total * 3.267) | round(1) }} 327"></circle>
+      <text x="60" y="60" class="gauge-number">{{ result.total }}</text>
+      <text x="60" y="84" class="gauge-unit">/ 100</text>
+    </svg>
+    <div>
+      <div class="eyebrow">종합 적합도</div>
+      <p class="verdict">{{ verdict }}</p>
+      <p class="help">점수가 낮은 항목은 "맞지 않는다"가 아니라 "미리 알아두면 좋은 부분"이에요.</p>
+    </div>
+  </div>
   {% if result.comfort %}
-    <div><strong>편하게 느낄 부분:</strong> {{ result.comfort | map(attribute="name") | join(", ") }}</div>
+    <div class="pill-group">
+      <div class="pill-label">편하게 느낄 부분</div>
+      <div class="pills">
+        {% for a in result.comfort %}<a class="pill comfort" href="#axis-{{ a.key }}">{{ a.name }}</a>{% endfor %}
+      </div>
+    </div>
   {% endif %}
   {% if result.hard %}
-    <div><strong>힘들 수 있는 부분:</strong> {{ result.hard | map(attribute="name") | join(", ") }}</div>
+    <div class="pill-group">
+      <div class="pill-label">미리 알아두면 좋은 부분</div>
+      <div class="pills">
+        {% for a in result.hard %}<a class="pill hard" href="#axis-{{ a.key }}">{{ a.name }}</a>{% endfor %}
+      </div>
+    </div>
   {% endif %}
 </section>
 
+{# ── 2. 한눈에 보기 ─────────────────────────────────── #}
+{% macro glance_rows(title, axes) %}
+  <div class="glance-group">{{ title }}</div>
+  {% for a in axes %}
+    <a class="glance-row {{ a.level }}" href="#axis-{{ a.key }}">
+      <span class="glance-name">{{ a.name }}</span>
+      <span class="glance-track">
+        {% if a.norm %}
+          <i class="mk mk-kr" style="left: {{ a.norm.korea_mean }}%" title="한국인 평균 {{ a.norm.korea_mean | round | int }}점"></i>
+          {% if a.norm.japan_mean is not none %}
+            <i class="mk mk-jp" style="left: {{ a.norm.japan_mean }}%" title="일본인 평균 {{ a.norm.japan_mean | round | int }}점"></i>
+          {% endif %}
+        {% endif %}
+        <i class="dot" style="left: {{ a.score }}%"></i>
+      </span>
+      <span class="glance-score">{{ a.score }}</span>
+    </a>
+  {% endfor %}
+{% endmacro %}
+
+<section class="card">
+  <h2>한눈에 보기</h2>
+  <div class="legend">
+    <span><i class="dot dot-legend"></i>내 점수</span>
+    <span><i class="mk-legend mk-kr"></i>한국인 평균</span>
+    <span><i class="mk-legend mk-jp"></i>일본인 평균</span>
+    <span class="legend-note">평균은 성격 항목에만 있어요</span>
+  </div>
+  <div class="glance">
+    {{ glance_rows("문화 특징", result.culture) }}
+    {{ glance_rows("적응과 관련된 특성", result.personality) }}
+    {% if result.knowledge %}{{ glance_rows("일본 생활 상식", result.knowledge) }}{% endif %}
+  </div>
+</section>
+
+{# ── 3. 지금 마음 ───────────────────────────────────── #}
 {% if mood_result and (mood_result.moods or feeling) %}
   <section class="card">
     <h2>지금 마음과 일본 생활</h2>
@@ -33,32 +100,66 @@
   </section>
 {% endif %}
 
-{% macro axis_row(axis) %}
-  <div class="axis {{ axis.level }}">
-    <div class="axis-head"><span>{{ axis.name }}</span><span>{{ axis.score }}</span></div>
-    <div class="bar">
-      <span style="width: {{ axis.score }}%"></span>
-      {% if axis.norm and axis.norm.japan_mean is not none %}
-        <i class="marker" style="left: {{ axis.norm.japan_mean }}%" title="일본인 평균"></i>
+{# ── 4. 항목별 자세히 ───────────────────────────────── #}
+{% macro axis_item(axis) %}
+  <details class="axis {{ axis.level }}" id="axis-{{ axis.key }}" {{ 'open' if axis.level == 'hard' }}>
+    <summary>
+      <span class="axis-name">{{ axis.name }}</span>
+      <span class="badge {{ axis.level }}">{{ axis.score }}</span>
+    </summary>
+    <div class="axis-body">
+      <p>{{ axis.comment }}</p>
+      {% if axis.norm %}
+        <p class="norm">
+          한국인 응답자 {{ "{:,}".format(axis.norm.korea_n) }}명 중
+          {% if axis.norm.percentile >= 50 %}상위 {{ 100 - axis.norm.percentile }}%{% else %}하위 {{ axis.norm.percentile }}%{% endif %}
+          · 한국인 평균 {{ axis.norm.korea_mean | round | int }}점
+          {% if axis.norm.japan_mean is not none %}· 일본인 평균 {{ axis.norm.japan_mean | round | int }}점{% endif %}
+        </p>
       {% endif %}
+      {% for fact in axis.facts %}<p class="fact">📊 {{ fact.text }} <span class="tag">{{ fact.source }}</span></p>{% endfor %}
     </div>
-    {% if axis.norm %}
-      <p class="norm">
-        한국인 응답자 {{ "{:,}".format(axis.norm.korea_n) }}명 중
-        {% if axis.norm.percentile >= 50 %}상위 {{ 100 - axis.norm.percentile }}%{% else %}하위 {{ axis.norm.percentile }}%{% endif %}
-        · 한국인 평균 {{ axis.norm.korea_mean | round | int }}점
-        {% if axis.norm.japan_mean is not none %}· 일본인 평균 {{ axis.norm.japan_mean | round | int }}점 (막대의 세로선){% endif %}
-      </p>
-    {% endif %}
-    <p>{{ axis.comment }}</p>
-    {% for fact in axis.facts %}<p class="fact">📊 {{ fact.text }} <span class="tag">{{ fact.source }}</span></p>{% endfor %}
-  </div>
+  </details>
 {% endmacro %}
+
+<section class="card">
+  <h2>문화 특징별 결과</h2>
+  <p class="help">항목을 누르면 설명이 열립니다.</p>
+  {% for axis in result.culture %}{{ axis_item(axis) }}{% endfor %}
+</section>
+
+<section class="card">
+  <h2>적응과 관련된 특성</h2>
+  {% for axis in result.personality %}{{ axis_item(axis) }}{% endfor %}
+</section>
+
+{% if result.knowledge %}
+  <section class="card">
+    <h2>일본 생활 상식 <span class="tag">{{ result.quiz_correct }} / {{ result.quiz | length }} 정답</span></h2>
+    {% for axis in result.knowledge %}{{ axis_item(axis) }}{% endfor %}
+    <details class="review">
+      <summary>문제별 정답과 해설 보기</summary>
+      {% for item in result.quiz %}
+        <div class="review-item {{ 'right' if item.correct else 'wrong' }}">
+          <strong>{{ '⭕' if item.correct else '❌' }} {{ item.text }}</strong>
+          {% if not item.correct %}<p>고른 답: {{ item.chosen }}</p>{% endif %}
+          <p>정답: {{ item.answer }}</p>
+          <p>{{ item.explain }}</p>
+        </div>
+      {% endfor %}
+    </details>
+  </section>
+{% endif %}
+
+{# ── 5. 참고: 실제 통계 ─────────────────────────────── #}
+{% if result.baseline or result.students %}
+  <div class="section-label">참고 · 실제로 일본에 사는 사람들</div>
+{% endif %}
 
 {% if result.baseline %}
   {% set b = result.baseline %}
   <section class="card">
-    <h2>실제로 일본에 사는 한국인들은</h2>
+    <h2>일본에 사는 한국인들은</h2>
     <p class="help">{{ b.source_ko }}({{ b.year }}년, 재류 외국인 {{ "{:,}".format(b.all.n) }}명 응답) 중 특별영주자를 뺀 한국인 {{ b.korea.n }}명의 결과입니다.</p>
     <div class="stats">
       <div><strong>{{ b.korea.satisfied }}%</strong><span>일본 생활에 만족<br>(전체 외국인 {{ b.all.satisfied }}%)</span></div>
@@ -67,16 +168,24 @@
     <h3>만족하는 이유</h3>
     <ul class="reasons">
       {% for r in b.korea.satisfied_reasons[:3] %}
-        <li><span>{{ r.label }}</span><b>{{ r.korea }}%</b><small>전체 {{ r.all }}%</small></li>
+        <li>
+          <span>{{ r.label }}</span><b>{{ r.korea }}%</b>
+          <span class="rbar"><span style="width: {{ r.korea }}%"></span><i style="left: {{ r.all }}%" title="전체 외국인 {{ r.all }}%"></i></span>
+          <small>전체 외국인 {{ r.all }}%</small>
+        </li>
       {% endfor %}
     </ul>
     <h3>만족하지 않는 이유 <span class="tag">응답 {{ b.korea.unsatisfied_n }}명, 참고용</span></h3>
     <ul class="reasons">
       {% for r in b.korea.unsatisfied_reasons[:3] %}
-        <li><span>{{ r.label }}</span><b>{{ r.korea }}%</b><small>전체 {{ r.all }}%</small></li>
+        <li>
+          <span>{{ r.label }}</span><b>{{ r.korea }}%</b>
+          <span class="rbar"><span style="width: {{ r.korea }}%"></span><i style="left: {{ r.all }}%" title="전체 외국인 {{ r.all }}%"></i></span>
+          <small>전체 외국인 {{ r.all }}%</small>
+        </li>
       {% endfor %}
     </ul>
-    <p class="help">한국인은 다른 나라 출신보다 '일본의 문화나 습관이 맞는지'가 만족과 불만을 크게 가릅니다. 아래 문화 특징 결과를 특히 눈여겨보세요.</p>
+    <p class="help">막대는 한국인, 세로선은 전체 외국인 비율입니다. 한국인은 다른 나라 출신보다 '일본의 문화나 습관이 맞는지'가 만족과 불만을 크게 가릅니다. 위의 문화 특징 결과를 특히 눈여겨보세요.</p>
     {% for fact in b.facts if fact.axis == "general" %}<p class="fact">📊 {{ fact.text }}</p>{% endfor %}
   </section>
 {% endif %}
@@ -95,41 +204,17 @@
     <h3>유학 와서 힘든 점</h3>
     <ul class="reasons">
       {% for r in s.troubles %}
-        <li><span>{{ r.label }}</span><b>{{ r.value }}%</b></li>
+        <li>
+          <span>{{ r.label }}</span><b>{{ r.value }}%</b>
+          <span class="rbar"><span style="width: {{ r.value }}%"></span></span>
+        </li>
       {% endfor %}
     </ul>
     <p class="help">한 달 평균 지출은 약 {{ "{:,}".format(s.monthly_spending_yen) }}엔이고, 집을 구할 때 {{ s.guarantor_required }}%가 보증인을 요구받았습니다. 일본을 고른 이유 1위는 '{{ s.reason_top.label }}'({{ s.reason_top.value }}%)입니다.</p>
   </section>
 {% endif %}
 
-<section class="card">
-  <h2>문화 특징별 결과</h2>
-  {% for axis in result.culture %}{{ axis_row(axis) }}{% endfor %}
-</section>
-
-<section class="card">
-  <h2>적응과 관련된 특성</h2>
-  {% for axis in result.personality %}{{ axis_row(axis) }}{% endfor %}
-</section>
-
-{% if result.knowledge %}
-  <section class="card">
-    <h2>일본 생활 상식 <span class="tag">{{ result.quiz_correct }} / {{ result.quiz | length }} 정답</span></h2>
-    {% for axis in result.knowledge %}{{ axis_row(axis) }}{% endfor %}
-    <details class="review">
-      <summary>문제별 정답과 해설 보기</summary>
-      {% for item in result.quiz %}
-        <div class="review-item {{ 'right' if item.correct else 'wrong' }}">
-          <strong>{{ '⭕' if item.correct else '❌' }} {{ item.text }}</strong>
-          {% if not item.correct %}<p>고른 답: {{ item.chosen }}</p>{% endif %}
-          <p>정답: {{ item.answer }}</p>
-          <p>{{ item.explain }}</p>
-        </div>
-      {% endfor %}
-    </details>
-  </section>
-{% endif %}
-
+{# ── 6. 마무리 ──────────────────────────────────────── #}
 <a class="button" href="/">다시 하기</a>
 
 {% if saved %}
@@ -138,25 +223,32 @@
   <p class="hint">응답을 저장하지 못했습니다. 결과에는 영향이 없습니다.</p>
 {% endif %}
 
-<p class="hint">
-  {% if result.method == "model" %}
-    종합 점수는 일본 거주 경험자 {{ result.model_samples }}명의 응답으로 학습한 모델의 예측값입니다.
-  {% else %}
-    종합 점수는 해외 적응 연구에서 예측력이 크다고 보고된 항목에 더 큰 비중을 둔 가중 평균이며, 아직 학습된 예측 모델은 아닙니다.
-  {% endif %}
-  {% if mood_result and mood_result.method == "model" %}
-    글 속 감정은 한국어 댓글 5만 개로 학습한 KOTE 모델(searle-j/kote_for_easygoing_people)이 읽었으며, 틀릴 수 있습니다.
-  {% elif mood_result and mood_result.method == "keywords" %}
-    글 속 감정은 단어로만 찾기 때문에 문맥을 놓칠 수 있습니다.
-  {% endif %}
-  {% if result.personality_model %}
-    {% set pm = result.personality_model %}
-    성격 4개 항목(먼저 다가가기, 친화성, 성실성, 정서 안정성)의 점수는 공개 성격검사 데이터(Open Psychometrics IPIP-FFM, 2016~2018, CC BY 4.0)의 한국·일본 응답자 {{ "{:,}".format(pm.n_train + pm.n_test) }}명으로 학습한 릿지 회귀 모델이, 8문항 응답으로 원래 검사(요인마다 10문항)의 점수를 추정한 값입니다. 한국·일본 응답자 비교도 같은 모델로 계산했습니다.
-  {% else %}
-    성격 비교는 공개 성격검사 데이터(Open Psychometrics IPIP-FFM, 2016~2018, CC BY 4.0)의 한국·일본 응답자와 같은 문항으로 계산했습니다.
-  {% endif %} 원래 영어로 진행된 온라인 검사라 영어를 하는 사람이 많이 포함되어 있고, 이 서비스의 문항은 한국어로 옮긴 것이어서 대략적인 비교로만 봐 주세요.
-  실제 통계는 일본 출입국재류관리청 「재류 외국인 기초조사」 2024·2025년도 공개 자료와 일본학생지원기구(JASSO) 「사비 외국인 유학생 생활 실태 조사」 2023년도 보고서의 집계 수치입니다.
-  일본 생활 상식 문제는 CulturalBench(Chiu 외, 2024, CC BY 4.0)의 일본 문제를 골라 한국어로 옮기고 다듬은 것입니다.
-  문화 특징은 흔히 언급되는 경향일 뿐 모든 일본인에게 해당하지 않습니다.
-  점수가 낮은 항목은 "맞지 않는다"가 아니라 "미리 알아두면 좋은 부분"으로 읽어 주세요.
-</p>
+<details class="method">
+  <summary>이 결과는 어떻게 계산했나요?</summary>
+  <ul>
+    <li>
+      {% if result.method == "model" %}
+        종합 점수는 일본 거주 경험자 {{ result.model_samples }}명의 응답으로 학습한 모델의 예측값입니다.
+      {% else %}
+        종합 점수는 해외 적응 연구에서 예측력이 크다고 보고된 항목에 더 큰 비중을 둔 가중 평균이며, 아직 학습된 예측 모델은 아닙니다.
+      {% endif %}
+    </li>
+    {% if mood_result and mood_result.method == "model" %}
+      <li>글 속 감정은 한국어 댓글 5만 개로 학습한 KOTE 모델(searle-j/kote_for_easygoing_people)이 읽었으며, 틀릴 수 있습니다.</li>
+    {% elif mood_result and mood_result.method == "keywords" %}
+      <li>글 속 감정은 단어로만 찾기 때문에 문맥을 놓칠 수 있습니다.</li>
+    {% endif %}
+    <li>
+      {% if result.personality_model %}
+        {% set pm = result.personality_model %}
+        성격 4개 항목(먼저 다가가기, 친화성, 성실성, 정서 안정성)의 점수는 공개 성격검사 데이터(Open Psychometrics IPIP-FFM, 2016~2018, CC BY 4.0)의 한국·일본 응답자 {{ "{:,}".format(pm.n_train + pm.n_test) }}명으로 학습한 릿지 회귀 모델이, 8문항 응답으로 원래 검사(요인마다 10문항)의 점수를 추정한 값입니다. 한국·일본 응답자 비교도 같은 모델로 계산했습니다.
+      {% else %}
+        성격 비교는 공개 성격검사 데이터(Open Psychometrics IPIP-FFM, 2016~2018, CC BY 4.0)의 한국·일본 응답자와 같은 문항으로 계산했습니다.
+      {% endif %}
+      원래 영어로 진행된 온라인 검사라 영어를 하는 사람이 많이 포함되어 있고, 이 서비스의 문항은 한국어로 옮긴 것이어서 대략적인 비교로만 봐 주세요.
+    </li>
+    <li>실제 통계는 일본 출입국재류관리청 「재류 외국인 기초조사」 2024·2025년도 공개 자료와 일본학생지원기구(JASSO) 「사비 외국인 유학생 생활 실태 조사」 2023년도 보고서의 집계 수치입니다.</li>
+    <li>일본 생활 상식 문제는 CulturalBench(Chiu 외, 2024, CC BY 4.0)의 일본 문제를 골라 한국어로 옮기고 다듬은 것입니다.</li>
+    <li>문화 특징은 흔히 언급되는 경향일 뿐 모든 일본인에게 해당하지 않습니다.</li>
+  </ul>
+</details>
