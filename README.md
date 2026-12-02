@@ -69,3 +69,4 @@ python scripts/train_personality.py
 - IPIP-FFM (Open Psychometrics, CC BY 4.0): `data/norms.json`, `scripts/build_norms.py`, `data/personality_model.json`, `scripts/train_personality.py`
 - CulturalBench (CC BY 4.0): `data/culture_quiz.json`
 - 일본 출입국재류관리청 「재류 외국인 기초조사」: `data/moj_survey.json`
+- 일본학생지원기구(JASSO) 「令和5年度 私費外国人留学生生活実態調査」: `data/jasso_survey.json` (전체 유학생 집계 수치, 출신국별 집계 없음)

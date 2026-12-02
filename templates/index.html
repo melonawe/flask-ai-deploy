@@ -297,7 +297,7 @@
             </p>
           {% endif %}
           <p>{{ axis.comment }}</p>
-          {% if axis.fact %}<p class="fact">📊 {{ axis.fact }}</p>{% endif %}
+          {% for fact in axis.facts %}<p class="fact">📊 {{ fact.text }} <span class="tag">{{ fact.source }}</span></p>{% endfor %}
         </div>
       {% endmacro %}
 
@@ -324,6 +324,27 @@
           </ul>
           <p class="help">한국인은 다른 나라 출신보다 '일본의 문화나 습관이 맞는지'가 만족과 불만을 크게 가릅니다. 아래 문화 특징 결과를 특히 눈여겨보세요.</p>
           {% for fact in b.facts if fact.axis == "general" %}<p class="fact">📊 {{ fact.text }}</p>{% endfor %}
+        </section>
+      {% endif %}
+
+      {% if result.students %}
+        {% set s = result.students %}
+        <section class="card">
+          <h2>일본에서 공부하는 유학생들은</h2>
+          <p class="help">{{ s.source_ko }}({{ s.year }}년도, 사비 유학생 {{ "{:,}".format(s.n) }}명 응답)의 결과입니다. 출신국별 집계가 없어 전체 유학생 수치이며, 응답자 중 한국인은 {{ s.korea_n }}명({{ s.korea_share }}%)입니다.</p>
+          <div class="stats">
+            <div><strong>{{ s.good_overall }}%</strong><span>일본 유학이<br>"좋았다"</span></div>
+            <div><strong>{{ s.school_satisfied }}%</strong><span>다니는 학교에<br>만족</span></div>
+            <div><strong>{{ s.japanese_contact }}%</strong><span>수업 밖에서<br>일본인 학생과 교류</span></div>
+            <div><strong>{{ s.part_time }}%</strong><span>아르바이트를<br>하고 있음</span></div>
+          </div>
+          <h3>유학 와서 힘든 점</h3>
+          <ul class="reasons">
+            {% for r in s.troubles %}
+              <li><span>{{ r.label }}</span><b>{{ r.value }}%</b></li>
+            {% endfor %}
+          </ul>
+          <p class="help">한 달 평균 지출은 약 {{ "{:,}".format(s.monthly_spending_yen) }}엔이고, 집을 구할 때 {{ s.guarantor_required }}%가 보증인을 요구받았습니다. 일본을 고른 이유 1위는 '{{ s.reason_top.label }}'({{ s.reason_top.value }}%)입니다.</p>
         </section>
       {% endif %}
 
@@ -380,7 +401,7 @@
         {% else %}
           성격 비교는 공개 성격검사 데이터(Open Psychometrics IPIP-FFM, 2016~2018, CC BY 4.0)의 한국·일본 응답자와 같은 문항으로 계산했습니다.
         {% endif %} 원래 영어로 진행된 온라인 검사라 영어를 하는 사람이 많이 포함되어 있고, 이 서비스의 문항은 한국어로 옮긴 것이어서 대략적인 비교로만 봐 주세요.
-        실제 통계는 일본 출입국재류관리청 「재류 외국인 기초조사」 2024·2025년도 공개 자료의 집계 수치입니다.
+        실제 통계는 일본 출입국재류관리청 「재류 외국인 기초조사」 2024·2025년도 공개 자료와 일본학생지원기구(JASSO) 「사비 외국인 유학생 생활 실태 조사」 2023년도 보고서의 집계 수치입니다.
         일본 생활 상식 문제는 CulturalBench(Chiu 외, 2024, CC BY 4.0)의 일본 문제를 골라 한국어로 옮기고 다듬은 것입니다.
         문화 특징은 흔히 언급되는 경향일 뿐 모든 일본인에게 해당하지 않습니다.
         점수가 낮은 항목은 "맞지 않는다"가 아니라 "미리 알아두면 좋은 부분"으로 읽어 주세요.

@@ -263,6 +263,7 @@ PERSONALITY_MODEL_PATH = os.environ.get(
 NORMS_PATH = os.path.join(ROOT, "data", "norms.json")
 QUIZ_PATH = os.path.join(ROOT, "data", "culture_quiz.json")
 MOJ_PATH = os.path.join(ROOT, "data", "moj_survey.json")
+JASSO_PATH = os.path.join(ROOT, "data", "jasso_survey.json")
 
 
 def _load_json(path):
@@ -276,14 +277,20 @@ def _load_json(path):
 QUIZ = (_load_json(QUIZ_PATH) or {}).get("questions", [])
 NORMS = _load_json(NORMS_PATH)
 MOJ = _load_json(MOJ_PATH)
+JASSO = _load_json(JASSO_PATH)
 
 
-def moj_fact(key):
-    """법무성 조사에서 그 항목과 관련된 실제 통계 한 줄."""
-    for fact in (MOJ or {}).get("facts", []):
-        if fact["axis"] == key:
-            return fact["text"]
-    return None
+def axis_facts(key):
+    """그 항목과 관련된 실제 통계. 법무성 조사(거주 한국인)와 JASSO 조사(유학생)에서 하나씩."""
+    facts = []
+    for source, data in (("법무성 재류 외국인 조사", MOJ), ("JASSO 유학생 조사", JASSO)):
+        for fact in (data or {}).get("facts", []):
+            if fact["axis"] == key:
+                facts.append({"source": source, "text": fact["text"]})
+                break
+    return facts
+
+
 ALL_AXIS_KEYS = [axis["key"] for axis in AXES] + ([KNOWLEDGE_AXIS["key"]] if QUIZ else [])
 
 MID_TEXT ="크게 편하지도 불편하지도 않은 수준입니다. 상황에 따라 다르게 느낄 수 있습니다."
@@ -475,7 +482,7 @@ def score(answers):
                 "level": level,
                 "comment": comment,
                 "norm": norm_comparison(axis["key"], axis_score),
-                "fact": moj_fact(axis["key"]) if level == "hard" else None,
+                "facts": axis_facts(axis["key"]) if level == "hard" else [],
             }
         )
 
@@ -494,6 +501,7 @@ def score(answers):
         "knowledge": [a for a in axes if a["group"] == "knowledge"],
         "quiz": quiz_review(answers),
         "baseline": MOJ,
+        "students": JASSO,
         "quiz_correct": sum(1 for q in quiz_review(answers) if q["correct"]),
         "comfort": [a for a in axes if a["level"] == "comfort"],
         "hard": [a for a in axes if a["level"] == "hard"],
