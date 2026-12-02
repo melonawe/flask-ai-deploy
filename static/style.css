@@ -47,6 +47,7 @@
 
 /* ── 기본 ─────────────────────────────────────────────── */
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   padding: 40px 16px 72px;
@@ -176,10 +177,82 @@ fieldset.q.missing { border-color: var(--danger); box-shadow: 0 0 0 1px var(--da
 /* float로 띄워야 legend가 카드 테두리 위가 아니라 카드 안쪽에 놓인다 */
 legend { float: left; width: 100%; padding: 0; margin-bottom: 14px; font-size: 1.02rem; font-weight: 600; }
 .q-num { margin-right: 2px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
-.scale { clear: both; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.scale .pick span { padding: 6px 2px; font-size: 0.84rem; line-height: 1.25; }
+fieldset.q:focus-within { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+
+/* 5점 척도: 양 끝은 크고 가운데로 갈수록 작아지는 원 */
+.scale { clear: both; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; align-items: start; }
+.scale .pick { --d: 28px; }
+.scale .s1, .scale .s5 { --d: 44px; }
+.scale .s2, .scale .s4 { --d: 35px; }
+.scale .pick span,
+.scale .pick:hover span,
+.scale .pick input:checked + span {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.scale i {
+  position: relative;
+  display: block;
+  width: var(--d);
+  height: var(--d);
+  /* 원 크기가 달라도 가운데 높이를 맞춘다 */
+  margin: calc((44px - var(--d)) / 2) 0;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--card);
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.scale i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 26%;
+  height: 46%;
+  border: solid var(--on-accent);
+  border-width: 0 2.5px 2.5px 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.scale small { color: var(--muted); font-size: 0.78rem; line-height: 1.25; text-align: center; transition: color 0.15s; }
+.scale .pick:hover i { border-color: var(--accent); background: var(--accent-soft); transform: scale(1.06); }
+.scale .pick input:checked + span i {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 3px 10px rgba(38, 75, 125, 0.3);
+}
+.scale .pick input:checked + span i::after { opacity: 1; }
+.scale .pick input:checked + span small { color: var(--accent); font-weight: 700; }
+.scale .pick input:focus-visible + span { outline: none; }
+.scale .pick input:focus-visible + span i { outline: 2px solid var(--accent); outline-offset: 3px; }
+
 .choices { clear: both; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .choices .pick span { justify-content: flex-start; padding: 10px 14px; text-align: left; }
+.choices .num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-right: 12px;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.choices .pick input:checked + span .num {
+  background: color-mix(in srgb, var(--on-accent) 22%, transparent);
+  color: var(--on-accent);
+}
 
 .error {
   margin-bottom: 16px;
@@ -220,6 +293,81 @@ button, a.button {
 button:hover, a.button:hover { background: var(--accent-hover); }
 button:active, a.button:active { transform: translateY(1px); }
 button:focus-visible, a.button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button.ghost {
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+button.ghost:hover { background: var(--bg); }
+button[disabled] { cursor: progress; opacity: 0.85; }
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 8px;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── 설문 페이지 나누기 (스크립트가 켜져 있을 때만) ───── */
+.js [data-page]:not(.current) { display: none; }
+[data-page]:focus { outline: none; }
+.js [data-page].current { animation: page-in 0.25s ease-out; }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+.page { margin-bottom: 0; }
+
+.nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.nav button { flex: 1; }
+.nav button.ghost { flex: 0 0 auto; width: auto; padding-inline: 24px; }
+html:not(.js) .nav [data-prev],
+html:not(.js) .nav [data-next] { display: none; }
+
+.kbd-hint { margin: 6px 0 0; color: var(--muted); font-size: 0.78rem; }
+@media (hover: none) { .kbd-hint { display: none; } }
+
+/* ── 시작 화면 ────────────────────────────────────────── */
+.intro h2 { margin-bottom: 14px; }
+.intro-list { display: grid; gap: 14px; margin: 0 0 20px; padding: 0; list-style: none; }
+.intro-list li { display: flex; gap: 14px; align-items: flex-start; }
+.intro-list li > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 1.25rem;
+}
+.intro-list strong { display: block; }
+.intro-list p { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.meta span {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.intro .note { margin: 14px 0 18px; }
 
 /* ── 결과: 종합 점수 ──────────────────────────────────── */
 .hero { position: relative; overflow: hidden; --level: var(--accent); }
@@ -477,4 +625,5 @@ details.axis summary:focus-visible { outline: 2px solid var(--accent); outline-o
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
+  .js [data-page].current, .gauge-value { animation: none; }
 }

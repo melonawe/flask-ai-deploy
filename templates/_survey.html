@@ -1,7 +1,39 @@
+{% set total_items = (questions | length) + (quiz | length) %}
+{% set per_page = 8 %}
+{% set quiz_per_page = 4 %}
+
 {% if error %}<div class="error" role="alert">{{ error }} 빨간 테두리로 표시된 문항을 확인해 주세요.</div>{% endif %}
 
+{# 자바스크립트가 있으면 아래 data-page 묶음을 한 화면씩 보여 주고, 없으면 전부 이어서 보여 준다. #}
 <form method="post" action="/" data-survey>
-  <section class="card">
+  <div class="progress" hidden>
+    <div class="progress-text">
+      <span class="step" data-step-label>2단계 · 문항</span>
+      <span><span data-done>{{ answers | length }}</span> / {{ total_items }} 완료</span>
+    </div>
+    <div class="bar"><span data-bar style="width: {{ (answers | length) / total_items * 100 }}%"></span></div>
+    <p class="kbd-hint" data-kbd hidden></p>
+  </div>
+
+  {# ── 시작 화면 ─────────────────────────────────────── #}
+  <section class="card intro" data-page data-intro tabindex="-1">
+    <h2>이런 걸 알려드려요</h2>
+    <ul class="intro-list">
+      <li><span aria-hidden="true">🗾</span><div><strong>일본 문화 특징과 나의 궁합</strong><p>혼네와 다테마에, 메이와쿠, 와리캉처럼 일본에서 자주 부딪히는 문화가 나에게 편할지 알려드려요.</p></div></li>
+      <li><span aria-hidden="true">🧭</span><div><strong>적응과 관련된 성격·태도</strong><p>한국인·일본인 응답자 평균과 나를 비교해 봐요.</p></div></li>
+      <li><span aria-hidden="true">📊</span><div><strong>실제로 일본에 사는 사람들의 이야기</strong><p>일본 공공기관 조사로 본 한국인 거주자와 유학생의 만족도, 힘든 점을 함께 보여 드려요.</p></div></li>
+    </ul>
+    <div class="meta">
+      <span>⏱ 약 5분</span>
+      <span>📝 {{ total_items }}문항</span>
+      <span>🔒 회원가입 없음</span>
+    </div>
+    <p class="note">응답은 마지막 단계에서 동의할 때만 익명으로 저장됩니다.</p>
+    <a class="button" href="#mood" data-start>시작하기</a>
+  </section>
+
+  {# ── 1단계: 지금 마음 ───────────────────────────────── #}
+  <section class="card" id="mood" data-page data-step="1단계 · 지금 마음" tabindex="-1">
     <div class="step">1단계 · 선택</div>
     <h2>일본 생활을 떠올리면 어떤 마음이 드나요?</h2>
     <p class="help">해당하는 것을 모두 눌러 주세요. 건너뛰어도 됩니다.</p>
@@ -19,51 +51,59 @@
     <div class="counter"><span data-count>{{ feeling | length }}</span> / {{ max_text_length }}</div>
   </section>
 
-  <div class="progress">
-    <div class="progress-text">
-      <span class="step">2단계 · 문항</span>
-      <span><span data-done>{{ answers | length }}</span> / {{ (questions | length) + (quiz | length) }} 완료</span>
+  {# ── 2단계: 5점 척도 문항 ───────────────────────────── #}
+  {% set question_pages = questions | batch(per_page) | list %}
+  {% for chunk in question_pages %}
+    {% set page_index = loop.index0 %}
+    <div class="page" data-page data-step="2단계 · 문항 ({{ loop.index }}/{{ question_pages | length }})" tabindex="-1">
+      {% for q in chunk %}
+        <fieldset class="card q {{ 'missing' if error and q.id not in answers }}">
+          <legend><span class="q-num">{{ page_index * per_page + loop.index }}.</span> {{ q.text }}</legend>
+          <div class="scale">
+            {% for value, label in scale %}
+              <label class="pick s{{ value }}">
+                <input type="radio" name="{{ q.id }}" value="{{ value }}" required
+                       {{ 'checked' if answers.get(q.id) == value }}>
+                <span><i aria-hidden="true"></i><small>{{ label }}</small></span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      {% endfor %}
     </div>
-    <div class="bar"><span data-bar style="width: {{ (answers | length) / ((questions | length) + (quiz | length)) * 100 }}%"></span></div>
-  </div>
-
-  {% for q in questions %}
-    <fieldset class="card q {{ 'missing' if error and q.id not in answers }}">
-      <legend><span class="q-num">{{ loop.index }}.</span> {{ q.text }}</legend>
-      <div class="scale">
-        {% for value, label in scale %}
-          <label class="pick">
-            <input type="radio" name="{{ q.id }}" value="{{ value }}" required
-                   {{ 'checked' if answers.get(q.id) == value }}>
-            <span>{{ label }}</span>
-          </label>
-        {% endfor %}
-      </div>
-    </fieldset>
   {% endfor %}
 
-  <section class="card quiz-intro">
-    <div class="step">3단계 · 일본 생활 상식</div>
-    <h2>일본에서 이럴 땐 어떻게 할까요?</h2>
-    <p class="help">정답은 결과 화면에서 해설과 함께 알려드립니다. 모르면 가장 그럴듯한 것을 골라 주세요.</p>
-  </section>
-
-  {% for q in quiz %}
-    <fieldset class="card q {{ 'missing' if error and q.id not in answers }}">
-      <legend><span class="q-num">{{ questions | length + loop.index }}.</span> {{ q.text }}</legend>
-      <div class="choices">
-        {% for value, label in q.options %}
-          <label class="pick">
-            <input type="radio" name="{{ q.id }}" value="{{ value }}" required
-                   {{ 'checked' if answers.get(q.id) == value }}>
-            <span>{{ label }}</span>
-          </label>
-        {% endfor %}
-      </div>
-    </fieldset>
+  {# ── 3단계: 일본 생활 상식 ──────────────────────────── #}
+  {% set quiz_pages = quiz | batch(quiz_per_page) | list %}
+  {% for chunk in quiz_pages %}
+    {% set page_index = loop.index0 %}
+    <div class="page" data-page data-step="3단계 · 일본 생활 상식 ({{ loop.index }}/{{ quiz_pages | length }})" tabindex="-1">
+      {% if loop.first %}
+        <section class="card quiz-intro">
+          <div class="step">3단계 · 일본 생활 상식</div>
+          <h2>일본에서 이럴 땐 어떻게 할까요?</h2>
+          <p class="help">정답은 결과 화면에서 해설과 함께 알려드립니다. 모르면 가장 그럴듯한 것을 골라 주세요.</p>
+        </section>
+      {% endif %}
+      {% for q in chunk %}
+        <fieldset class="card q {{ 'missing' if error and q.id not in answers }}">
+          <legend><span class="q-num">{{ questions | length + page_index * quiz_per_page + loop.index }}.</span> {{ q.text }}</legend>
+          <div class="choices">
+            {% for value, label in q.options %}
+              <label class="pick">
+                <input type="radio" name="{{ q.id }}" value="{{ value }}" required
+                       {{ 'checked' if answers.get(q.id) == value }}>
+                <span><b class="num" aria-hidden="true">{{ loop.index }}</b>{{ label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      {% endfor %}
+    </div>
   {% endfor %}
 
-  <section class="card">
+  {# ── 4단계: 응답 저장 ───────────────────────────────── #}
+  <section class="card" data-page data-step="4단계 · 마무리" tabindex="-1">
     <div class="step">4단계 · 선택</div>
     <h2>응답 저장</h2>
     <label class="check">
@@ -91,5 +131,9 @@
     </div>
   </section>
 
-  <button type="submit">결과 보기</button>
+  <div class="nav">
+    <button type="button" class="ghost" data-prev>이전</button>
+    <button type="button" data-next>다음</button>
+    <button type="submit" data-submit>결과 보기</button>
+  </div>
 </form>
