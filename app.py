@@ -1,6 +1,6 @@
 import os
 
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, send_from_directory
 from sqlalchemy.exc import SQLAlchemyError
 
 import feelings
@@ -15,6 +15,12 @@ if __name__ != "__main__" or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
     feelings.warm_up()
 
 LIVED_KEYS = {key for key, _ in storage.LIVED_CHOICES}
+
+
+# 브라우저와 검색 엔진은 <link> 태그와 상관없이 /favicon.ico를 직접 찾기도 한다.
+@app.route("/favicon.ico")
+def favicon():
+    return send_from_directory(app.static_folder, "favicon.ico", mimetype="image/x-icon", max_age=60 * 60 * 24 * 7)
 
 
 @app.route("/", methods=["GET", "POST"])
