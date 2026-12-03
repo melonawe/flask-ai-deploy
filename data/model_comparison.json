@@ -1,0 +1,168 @@
+{
+  "task": "IPIP-FFM 성격 8문항 → 요인별 10문항 점수 4개",
+  "n": 2618,
+  "n_train": 2094,
+  "n_test": 524,
+  "metrics": "4개 항목 평균 R²와 MAE(0~100점). 예측은 0~100으로 자름",
+  "results": [
+    {
+      "model": "기존: 2문항 평균",
+      "kind": "학습 없음",
+      "test_r2": 0.351,
+      "test_mae": 12.33,
+      "cv_r2_mean": 0.357,
+      "cv_r2_std": 0.024,
+      "fit_seconds": 0.0
+    },
+    {
+      "model": "같은 항목 2문항 선형 보정",
+      "kind": "선형",
+      "test_r2": 0.643,
+      "test_mae": 9.43,
+      "cv_r2_mean": 0.653,
+      "cv_r2_std": 0.01,
+      "fit_seconds": 0.019
+    },
+    {
+      "model": "일반 선형 회귀 (OLS)",
+      "kind": "선형",
+      "test_r2": 0.66,
+      "test_mae": 9.16,
+      "cv_r2_mean": 0.67,
+      "cv_r2_std": 0.011,
+      "fit_seconds": 0.004
+    },
+    {
+      "model": "릿지 회귀 (서비스 모델)",
+      "kind": "선형 + L2",
+      "test_r2": 0.66,
+      "test_mae": 9.16,
+      "cv_r2_mean": 0.67,
+      "cv_r2_std": 0.011,
+      "fit_seconds": 0.172
+    },
+    {
+      "model": "라쏘 회귀",
+      "kind": "선형 + L1",
+      "test_r2": 0.659,
+      "test_mae": 9.17,
+      "cv_r2_mean": 0.67,
+      "cv_r2_std": 0.011,
+      "fit_seconds": 0.437
+    },
+    {
+      "model": "K-최근접 이웃 (k=25)",
+      "kind": "거리 기반",
+      "test_r2": 0.617,
+      "test_mae": 9.88,
+      "cv_r2_mean": 0.629,
+      "cv_r2_std": 0.01,
+      "fit_seconds": 0.012
+    },
+    {
+      "model": "랜덤 포레스트",
+      "kind": "트리 앙상블",
+      "test_r2": 0.572,
+      "test_mae": 10.36,
+      "cv_r2_mean": 0.582,
+      "cv_r2_std": 0.014,
+      "fit_seconds": 0.799
+    },
+    {
+      "model": "그래디언트 부스팅",
+      "kind": "트리 앙상블",
+      "test_r2": 0.631,
+      "test_mae": 9.52,
+      "cv_r2_mean": 0.646,
+      "cv_r2_std": 0.016,
+      "fit_seconds": 3.284
+    },
+    {
+      "model": "신경망 (MLP 32-16)",
+      "kind": "딥러닝 계열",
+      "test_r2": 0.65,
+      "test_mae": 9.32,
+      "cv_r2_mean": 0.661,
+      "cv_r2_std": 0.011,
+      "fit_seconds": 2.49
+    }
+  ],
+  "small_samples": [
+    {
+      "model": "일반 선형 회귀 (OLS)",
+      "n30": {
+        "mean": 0.513,
+        "worst": 0.423
+      },
+      "n50": {
+        "mean": 0.59,
+        "worst": 0.549
+      },
+      "n100": {
+        "mean": 0.627,
+        "worst": 0.61
+      },
+      "n200": {
+        "mean": 0.644,
+        "worst": 0.631
+      }
+    },
+    {
+      "model": "릿지 회귀 (서비스 모델)",
+      "n30": {
+        "mean": 0.566,
+        "worst": 0.522
+      },
+      "n50": {
+        "mean": 0.603,
+        "worst": 0.562
+      },
+      "n100": {
+        "mean": 0.632,
+        "worst": 0.614
+      },
+      "n200": {
+        "mean": 0.645,
+        "worst": 0.633
+      }
+    },
+    {
+      "model": "랜덤 포레스트",
+      "n30": {
+        "mean": 0.059,
+        "worst": 0.013
+      },
+      "n50": {
+        "mean": 0.179,
+        "worst": 0.062
+      },
+      "n100": {
+        "mean": 0.325,
+        "worst": 0.266
+      },
+      "n200": {
+        "mean": 0.419,
+        "worst": 0.37
+      }
+    },
+    {
+      "model": "신경망 (MLP 32-16)",
+      "n30": {
+        "mean": 0.125,
+        "worst": -0.453
+      },
+      "n50": {
+        "mean": 0.297,
+        "worst": 0.154
+      },
+      "n100": {
+        "mean": 0.488,
+        "worst": 0.407
+      },
+      "n200": {
+        "mean": 0.578,
+        "worst": 0.533
+      }
+    }
+  ]
+}
